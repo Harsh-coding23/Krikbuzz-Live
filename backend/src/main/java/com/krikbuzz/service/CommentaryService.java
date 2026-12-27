@@ -3,15 +3,19 @@ package com.krikbuzz.service;
 import com.krikbuzz.dto.MatchDtos.BallResponse;
 import com.krikbuzz.repository.BallRepository;
 import com.krikbuzz.websocket.LiveWebSocketHandler;
+import java.util.concurrent.TimeUnit;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CommentaryService {
+    private static final long AI_COMMENTARY_INTERVAL_NANOS = TimeUnit.HOURS.toNanos(2);
     private final BallRepository balls;
     private final GeminiService gemini;
     private final LiveWebSocketHandler websocket;
+    private long lastAiCommentaryNanos;
+    private boolean hasGeneratedAiCommentary;
 
     public CommentaryService(BallRepository balls, GeminiService gemini, LiveWebSocketHandler websocket) {
         this.balls = balls;
@@ -27,7 +31,7 @@ public class CommentaryService {
             "Do not invent player actions or details. Batter=" + ball.batter() + ", bowler=" + ball.bowler() +
             ", batter runs=" + ball.runs() + ", extras=" + ball.extras() + ", extra type=" + ball.extraType() +
             ", wicket=" + ball.wicket() + ", wicket type=" + ball.wicketType() + ".";
-        String commentary = gemini.commentary(prompt, fallback);
+        String commentary = shouldGenerateAiCommentary() ? gemini.commentary(prompt, fallback) : fallback;
         balls.findByMatch_IdAndSequenceNumberGreaterThanOrderBySequenceNumberAsc(ball.matchId(), ball.seq() - 1)
             .stream().filter(saved -> saved.getSequenceNumber() == ball.seq()).findFirst()
             .ifPresent(saved -> {
@@ -38,6 +42,14 @@ public class CommentaryService {
                     ball.totalRuns(), ball.wickets(), ball.legalBalls(), ball.currentRunRate(),
                     ball.battingTeam(), ball.bowlingTeam()));
             });
+    }
+
+    private synchronized boolean shouldGenerateAiCommentary() {
+        long now = System.nanoTime();
+        if (hasGeneratedAiCommentary && now - lastAiCommentaryNanos < AI_COMMENTARY_INTERVAL_NANOS) return false;
+        lastAiCommentaryNanos = now;
+        hasGeneratedAiCommentary = true;
+        return true;
     }
 
     private String fallback(BallResponse ball) {

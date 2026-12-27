@@ -35,7 +35,8 @@ public class GeminiService {
         try {
             Map<String, Object> body = Map.of("contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))));
             String result = restClient.post()
-                .uri("/v1beta/models/{model}:generateContent?key={key}", model, apiKey)
+                .uri("/v1beta/models/{model}:generateContent", model)
+                .header("x-goog-api-key", apiKey)
                 .body(body).retrieve().body(String.class);
             JsonNode root = objectMapper.readTree(result);
             JsonNode text = root.path("candidates").path(0).path("content").path("parts").path(0).path("text");

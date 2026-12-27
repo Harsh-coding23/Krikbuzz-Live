@@ -85,7 +85,7 @@ Copy `.env.example` to `.env` for Compose. Important values:
 | `JWT_EXPIRATION_MS` | JWT lifetime in milliseconds (default 24 hours) |
 | `FRONTEND_ORIGIN` | Frontend origin allowed by the API (Codespaces HTTPS origins are also allowed) |
 | `GEMINI_API_KEY` | Optional Gemini key; keep it in backend environment only |
-| `GEMINI_MODEL` | Optional model name (default `gemini-2.0-flash`) |
+| `GEMINI_MODEL` | Optional model name (default `gemini-3.8-flash`) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional initial ADMIN user; created only when both are set |
 
 Never put real keys in React/Vite variables, source files, or version control. Without Gemini, commentary uses delivery-derived templates, Q&A returns verified database facts, and chat moderation uses its local fallback. Set both admin variables before starting the backend to bootstrap an administrator. If no administrator exists, set them and restart. Admin credentials are never provided as defaults.
@@ -101,7 +101,7 @@ Use HTTPS in a deployed environment and use a private, random JWT key. Clear loc
 
 ## Simulator and WebSocket
 
-`@EnableScheduling` enables the `@Scheduled` simulator. Every three seconds it locks the match row, creates a unique monotonically increasing sequence, updates the score, saves the delivery, and commits. Only legal deliveries advance the over; wides and no-balls add extras without consuming a legal ball. Byes and leg byes are extras on legal balls. After ten wickets the next delivery starts a new innings. A post-commit listener broadcasts the saved delivery immediately; Gemini commentary runs asynchronously and cannot hold up score delivery.
+`@EnableScheduling` enables the `@Scheduled` simulator. Every three seconds it locks the match row, creates a unique monotonically increasing sequence, updates the score, saves the delivery, and commits. Only legal deliveries advance the over; wides and no-balls add extras without consuming a legal ball. Byes and leg byes are extras on legal balls. After ten wickets the next delivery starts a new innings. A post-commit listener broadcasts the saved delivery immediately; Gemini commentary runs asynchronously and cannot hold up score delivery. To preserve API quota for interactive Q&A and moderation, generated commentary is limited to one request every two hours per backend instance; other deliveries use local commentary templates.
 
 The browser connects to:
 
